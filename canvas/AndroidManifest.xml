@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ink.canvas" android:versionCode="2" android:versionName="2">
+  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="33"/>
+  <!-- for Claude over the network (Api) and on this device (Door); as long as the list says "claude: adb" neither is used -->
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="com.termux.permission.RUN_COMMAND"/>
+  <queries><package android:name="com.termux"/></queries>
+  <application android:label="Canvas" android:extractNativeLibs="true" android:allowBackup="false" android:debuggable="true"
+      android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar.Fullscreen">
+    <activity android:name=".Main" android:exported="true" android:screenOrientation="portrait" android:launchMode="singleTask"
+        android:configChanges="orientation|screenSize|keyboardHidden|uiMode|density">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <!-- text shared from KOReader or anything else lands on the page -->
+      <intent-filter android:label="Canvas"><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
+    </activity>
+    <provider android:name=".Outside" android:authorities="ink.canvas.page" android:exported="false" android:grantUriPermissions="true"/>
+  </application>
+</manifest>

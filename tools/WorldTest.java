@@ -1,0 +1,44 @@
+package ink.canvas;
+import java.util.*;
+
+/** Tries the physics of bean on the PC: does a plank carry Bean over, does a short one fall, does a pile come to rest? */
+class WorldTest {
+    static World.Part line(World w, double... p) { List<float[]> o = new ArrayList<>(); for (int i = 0; i + 3 < p.length; i += 2) for (int k = 0; k < 40; k++) o.add(new float[]{(float) (p[i] + (p[i+2] - p[i]) * k / 40), (float) (p[i+1] + (p[i+3] - p[i+1]) * k / 40)});
+        float[] x = new float[o.size()], y = new float[x.length]; for (int i = 0; i < x.length; i++) { x[i] = o.get(i)[0]; y[i] = o.get(i)[1]; } return w.add(x, y, x.length); }
+    static String go(World w, double t) { double end = Double.NaN; for (double s = 0; s < t; s += .1) { w.think(); w.run(.1); if (w.there() && Double.isNaN(end)) end = s; if (w.bean.y > 1500) return "wet after " + Math.round(s * 10) / 10.0 + "s at x " + Math.round(w.bean.x); }
+        return (Double.isNaN(end) ? "waits" : "over after " + Math.round(end * 10) / 10.0 + "s") + " at " + Math.round(w.bean.x) + "," + Math.round(w.bean.y) + (Double.isNaN(w.bean.y) ? " BROKEN" : "") + " lines " + w.lines.size() + " rest " + Math.round(w.rest * 10) / 10.0 + (w.broke.isEmpty() ? "" : " BROKE " + w.broke.size() + "x, of it " + w.broke.stream().filter(b -> b.length > 3 && b[3] == 2).count() + " snapped, " + w.broke.stream().filter(b -> b.length > 3 && b[3] == 1).count() + " smashed"); }
+    public static void main(String[] a) {
+        World w = new World(); w.start(190); System.out.println("nothing drawn: " + go(w, 8));
+        w = new World(); w.start(190); line(w, 400, 960, 870, 965); System.out.println("plank, just long enough: " + go(w, 14));
+        w = new World(); w.start(190); line(w, 420, 900, 640, 900); System.out.println("short plank: " + go(w, 14));
+        w = new World(); w.ry = 820; w.start(190); line(w, 330, 960, 920, 780); System.out.println("ramp up 180: " + go(w, 20));
+        w = new World(); w.ry = 1150; w.start(190); line(w, 330, 960, 920, 1100); System.out.println("ramp down 150: " + go(w, 20));
+        w = new World(); w.left = 330; w.right = 930; w.start(190); line(w, 250, 900, 1000, 900); System.out.println("wide gap: " + go(w, 20));
+        w = new World(); w.start(120); line(w, 410, 1011, 700, 980, 696, 1190); line(w, 543, 878, 881, 594); System.out.println("two lines: " + go(w, 14));
+        w = new World(); w.start(120); for (int i = 0; i < 8; i++) line(w, 450 + 20 * i, 1300 - 90 * i, 780 - 15 * i, 1310 - 90 * i); long t = System.nanoTime(); System.out.println("a pile of 8: " + go(w, 14) + " ms per second " + (System.nanoTime() - t) / 14000000);
+        w = new World(); w.start(190); double[] c = new double[52]; for (int i = 0; i < 26; i++) { c[2*i] = 330 + 50 * Math.cos(i / 4.0); c[2*i+1] = 700 + 50 * Math.sin(i / 4.0); } line(w, c); System.out.println("a wheel: " + go(w, 10));
+        for (int how = 0; how < 2; how++) { Random r = new Random(3); w = new World(); w.start(190); t = System.nanoTime(); double sim = 0; // wild scribbles, on top of each other and apart
+            for (int k = 0; k < 14; k++) { double[] s = new double[240]; double cx = how == 0 ? 450 + r.nextInt(400) : 200 + (k % 5) * 200, cy = how == 0 ? 500 + r.nextInt(400) : 500, rx = how == 0 ? 160 : 70; for (int i = 0; i < 120; i++) { s[2*i] = cx + rx * Math.cos(i * .5) * (.4 + .6 * r.nextDouble()); s[2*i+1] = cy + rx * Math.sin(i * .5) * (.4 + .6 * r.nextDouble()); } line(w, s); w.think(); for (int i = 0; i < 10; i++) { w.think(); w.run(.1); } sim++; }
+            double spent = (System.nanoTime() - t) / 1e6; int pts = 0; for (World.Body b : w.lines) pts += b.wx.length; System.out.println("scribbles " + (how == 0 ? "crossing" : "apart") + ": bodies " + w.lines.size() + " points " + pts + " ms per second " + Math.round(spent / sim) + ", then " + go(w, 15)); }
+        w = new World(); w.start(190); line(w, 390, 985, 640, 985); line(w, 570, 980, 880, 990); System.out.println("two short ones, long overlap: " + go(w, 14)); w.undo(); System.out.println("  after undo: lines " + w.lines.size());
+        w = new World(); w.start(190); line(w, 390, 985, 640, 985); line(w, 625, 960, 640, 990, 880, 985); System.out.println("two short ones, one crossing: " + go(w, 14));
+        w = new World(); w.start(190); line(w, 390, 985, 640, 985); line(w, 625, 960, 640, 990, 880, 985); w.run(4); System.out.println("  the same without Bean on it: broke " + w.broke.size());
+        w = new World(); w.start(190); line(w, 390, 985, 640, 985); line(w, 625, 960, 640, 990, 880, 985); line(w, 500, 980, 640, 1080, 770, 980); System.out.println("  the same with a strut below: " + go(w, 14));
+        w = new World(); w.start(190); line(w, 300, 985, 700, 985); line(w, 690, 960, 700, 1300); System.out.println("a long leg hanging on one crossing: " + go(w, 8));
+        w = new World(); w.start(120); line(w, 280, 995, 280, 945, 900, 945, 900, 995); System.out.println("a ledge, 50 high: " + go(w, 20));
+        for (int how = 0; how < 5; how++) { w = new World(); w.left = 330; w.right = 930; w.start(100); if (how == 1) line(w, 250, 980, 1000, 980, 250, 965, 1000, 965); else if (how == 2) line(w, 250, 980, 1000, 980, 250, 965, 1000, 965, 250, 950); else line(w, 250, 980, 1000, 980); if (how == 3) line(w, 300, 985, 630, 700, 960, 985); if (how == 4) { w.left = 420; w.right = 850; w.feel(1); w.feel(1); }
+            System.out.println(new String[]{"gap of 600, a single line", "twice over", "three times over", "with an arch", "gap of 430, single line, Bean in a rage"}[how] + ": " + go(w, 25)); }
+        w = new World(); w.start(190); line(w, 800, 995, 800, 600, 1010, 600, 1010, 995, 800, 995); w.run(1); w.bean.x = 940; w.bean.y = 530; w.bean.place(); System.out.println("on a heap 400 above the music: there " + w.there() + ", then " + go(w, 20) );
+        { Random r = new Random(9); w = new World(); w.start(190); for (int k = 0; k < 3; k++) { double[] s = new double[160]; for (int i = 0; i < 80; i++) { s[2*i] = 1000 + 180 * Math.cos(i * .5) * (.4 + .6 * r.nextDouble()); s[2*i+1] = 780 + 190 * Math.sin(i * .5) * (.4 + .6 * r.nextDouble()); } line(w, s); } w.run(2); w.bean.x = 960; w.bean.y = 480; w.bean.place(); w.feel(1); System.out.println("digs through a scribbled heap: " + go(w, 25)); }
+        w = new World(); w.start(190); line(w, 860, 995, 860, 905, 1100, 905, 1100, 995); w.run(1); w.bean.x = 960; w.bean.y = 840; w.bean.place(); System.out.println("stands 1 mm too high: " + go(w, 10));
+        { int over = 0, wet = 0, fell = 0; double sum = 0; for (int k = 0; k < 40; k++) { w = new World(); w.dice.setSeed(k); w.start(190); w.feel(1); w.feel(1); w.feel(1); if (k < 20) { go(w, 5); if (w.bean.y > 1100) fell++; w.start(190); } w.feel(1); double[] s = new double[24]; for (int i = 0; i < 12; i++) { s[2*i] = i % 2 == 0 ? 300 + i * 8 : 990 - i * 8; s[2*i+1] = 985 - i * 7; } line(w, s); String e = go(w, 20); if (e.startsWith("over")) over++; if (e.startsWith("wet")) wet++; }
+            System.out.println("berserk, 40 rounds over a thick beam: over " + over + ", wet " + wet + "; off the cliff without a bridge " + fell); }
+        // level 5: a wall across the plank that no hop gets over
+        for (int how = 0; how < 3; how++) { w = new World(); w.left = 420; w.right = 900; w.ly = 900; w.ry = 1150; w.start(190); line(w, 353, 882, 580, 935, 760, 1010, 890, 1090, 965, 1146);
+            if (how < 2) { line(w, 650, 600, 640, 750, 560, 1130, 695, 680, 570, 1190, 720, 778, 640, 1120, 775, 780, 690, 1120); } else line(w, 560, 640, 560, 945, 760, 1015, 760, 640, 560, 640); if (how == 1) line(w, 600, 700, 800, 800, 560, 860, 790, 940); if (how == 2) { w.feel(1); w.feel(1); }
+            System.out.println("a wall, " + new String[]{"scribbled", "scribbled twice", "a closed box, in a rage"}[how] + ": " + go(w, 40)); }
+        { Random r = new Random(5); w = new World(); w.start(190); double fast = 0; for (int k = 0; k < 24; k++) { double[] s = new double[200]; double cx = 380 + r.nextInt(500), cy = 700 + r.nextInt(300); for (int i = 0; i < 100; i++) { s[2*i] = cx + 130 * Math.cos(i * .4) * (.5 + .5 * r.nextDouble()); s[2*i+1] = cy + 90 * Math.sin(i * .4) * (.5 + .5 * r.nextDouble()); } line(w, s); for (int i = 0; i < 20; i++) { w.think(); w.run(.1); for (World.Body b : w.lines) if (i > 3) fast = Math.max(fast, Math.abs(b.vx)); } }
+            System.out.println("48 s of wild scribbling: broke " + w.broke.size() + ", fastest sideways " + Math.round(fast) + ", bodies " + w.lines.size()); for (int i = 0; i < 300; i++) { w.think(); w.run(.1); } System.out.println("  30 s later: bodies " + w.lines.size() + " rest " + Math.round(w.rest)); }
+        w = new World(); w.start(300); w.run(.5); w.hop = true; double top = 9e9, x0 = w.bean.x; for (int i = 0; i < 20; i++) { w.run(.05); top = Math.min(top, w.bean.y); } System.out.println("hop: up " + Math.round(1000 - World.BALL - top) + " far " + Math.round(w.bean.x - x0));
+    }
+}

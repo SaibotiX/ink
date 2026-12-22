@@ -1,0 +1,18 @@
+# build tools and output
+.toolchain*/
+canvas/build/
+__pycache__/
+
+# local data: the imported book, handwriting samples, local settings
+/reading/
+/tools/hand.txt
+/.claude/
+/CLAUDE.local.md
+
+# what ./ink keeps while it runs in Termux
+/.door
+/.said
+/.stay
+/.talk
+/.now
+/.claude.log
